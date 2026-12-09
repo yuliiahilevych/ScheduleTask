@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ScheduleConsole/ScheduleConsole.csproj" Id="e4faa140-3506-4627-a41a-35546140cafd" />
+  <Project Path="ScheduleWPF/ScheduleWPF.csproj" Id="18327e3d-22e6-424b-81ff-71eb6bd8dece" />
+  <Project Path="Schedule_db/Schedule_db.csproj" />
+</Solution>

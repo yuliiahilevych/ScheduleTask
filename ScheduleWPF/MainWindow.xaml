@@ -1,0 +1,424 @@
+﻿<Window x:Class="ScheduleWPF.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Розклад" Width="1100"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+        <Style TargetType="TextBlock" x:Key="FieldLabel">
+            <Setter Property="Margin" Value="0,8,0,2"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <Style TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="SelectionMode" Value="Single"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="AlternatingRowBackground" Value="#F3F6FA"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="MaxHeight" Value="450"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="10">
+
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,8,0,0" Foreground="Gray"/>
+
+        <TabControl>
+
+            <TabItem Header="Групи">
+                <Grid Margin="8" MinHeight="460">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="260"/>
+                    </Grid.ColumnDefinitions>
+
+                    <DataGrid x:Name="GroupsGrid" Grid.Column="0" Margin="0,0,10,0"
+                              SelectionChanged="GroupsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding GroupId}" Width="50"/>
+                            <DataGridTextColumn Header="Назва" Binding="{Binding GroupName}" Width="*"/>
+                            <DataGridTextColumn Header="Курс" Binding="{Binding CourseNumber}" Width="70"/>
+                            <DataGridTextColumn Header="К-сть студентів" Binding="{Binding StudentsCount}" Width="120"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Дані групи" FontSize="16" FontWeight="Bold"/>
+
+                        <TextBlock Text="Назва" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="GroupNameBox"/>
+
+                        <TextBlock Text="Курс (1-6)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="CourseBox"/>
+
+                        <TextBlock Text="Кількість студентів (рахує тригер)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="CountBox" IsReadOnly="True" Background="#EEEEEE"/>
+
+                        <Button Content="Очистити форму" Margin="0,16,0,0" Click="GroupClear_Click"/>
+                        <Button Content="Додати" Click="GroupAdd_Click"/>
+                        <Button Content="Зберегти зміни" Click="GroupUpdate_Click"/>
+                        <Button Content="Видалити" Click="GroupDelete_Click" Foreground="DarkRed"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Студенти">
+                <Grid Margin="8" MinHeight="460">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="260"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Група:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="FilterBox" Width="160"
+                                  DisplayMemberPath="GroupName"
+                                  SelectionChanged="FilterBox_SelectionChanged"/>
+                        <TextBlock Text="Прізвище:" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                        <TextBox x:Name="SearchBox" Width="150" KeyDown="SearchBox_KeyDown"/>
+                        <Button Content="Знайти" Margin="6,0,0,0" Click="Search_Click"/>
+                    </StackPanel>
+
+                    <DataGrid x:Name="StudentsGrid" Grid.Row="1" Grid.Column="0" Margin="0,0,10,0"
+                              SelectionChanged="StudentsGrid_SelectionChanged"
+                              Sorting="StudentsGrid_Sorting">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding StudentId}" Width="50"/>
+                            <DataGridTextColumn Header="Прізвище" Binding="{Binding LastName}" Width="*"/>
+                            <DataGridTextColumn Header="Ім'я" Binding="{Binding FirstName}" Width="*"/>
+                            <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="*"/>
+                            <DataGridTextColumn Header="Дата народження"
+                                                Binding="{Binding BirthDate, StringFormat=dd.MM.yyyy}" Width="120"/>
+                            <DataGridTextColumn Header="Група" Binding="{Binding GroupName}" Width="90"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- пагінація -->
+                    <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal"
+                                HorizontalAlignment="Center" Margin="0,8,10,0">
+                        <Button x:Name="PrevButton" Content="◀ Назад" Margin="0" Click="PrevPage_Click"/>
+                        <TextBlock x:Name="PageText" VerticalAlignment="Center" Margin="12,0"/>
+                        <Button x:Name="NextButton" Content="Далі ▶" Margin="0" Click="NextPage_Click"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="1">
+                        <TextBlock Text="Дані студента" FontSize="16" FontWeight="Bold"/>
+
+                        <TextBlock Text="Група" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="StudentGroupBox" DisplayMemberPath="GroupName"/>
+
+                        <TextBlock Text="Прізвище" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="LastNameBox"/>
+
+                        <TextBlock Text="Ім'я" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FirstNameBox"/>
+
+                        <TextBlock Text="Email" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="EmailBox"/>
+
+                        <TextBlock Text="Дата народження" Style="{StaticResource FieldLabel}"/>
+                        <DatePicker x:Name="BirthDatePicker"/>
+
+                        <Button Content="Очистити форму" Margin="0,16,0,0" Click="StudentClear_Click"/>
+                        <Button Content="Додати" Click="StudentAdd_Click"/>
+                        <Button Content="Зберегти зміни" Click="StudentUpdate_Click"/>
+                        <Button Content="Видалити" Click="StudentDelete_Click" Foreground="DarkRed"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Викладачі">
+                <Grid Margin="8" MinHeight="460">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="260"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Кафедра:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="TeacherDepFilterBox" Width="180"
+                                  SelectionChanged="TeacherDepFilter_Changed"/>
+                        <TextBlock Text="Прізвище:" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                        <TextBox x:Name="TeacherSearchBox" Width="150" KeyDown="TeacherSearchBox_KeyDown"/>
+                        <Button Content="Знайти" Margin="6,0,0,0" Click="TeacherSearch_Click"/>
+                    </StackPanel>
+
+                    <DataGrid x:Name="TeachersGrid" Grid.Row="1" Grid.Column="0" Margin="0,0,10,0"
+                              CanUserSortColumns="False"
+                              SelectionChanged="TeachersGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding TeacherId}" Width="50"/>
+                            <DataGridTextColumn Header="Прізвище" Binding="{Binding LastName}" Width="*"/>
+                            <DataGridTextColumn Header="Ім'я" Binding="{Binding FirstName}" Width="*"/>
+                            <DataGridTextColumn Header="Посада" Binding="{Binding Position}" Width="*"/>
+                            <DataGridTextColumn Header="Кафедра" Binding="{Binding Department.Name}" Width="*"/>
+                            <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="*"/>
+                            <DataGridTextColumn Header="К-сть пар" Binding="{Binding LessonsCount}" Width="70"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- пагінація -->
+                    <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal"
+                                HorizontalAlignment="Center" Margin="0,8,10,0">
+                        <Button x:Name="TeacherPrevButton" Content="◀ Назад" Margin="0" Click="TeacherPrev_Click"/>
+                        <TextBlock x:Name="TeacherPageText" VerticalAlignment="Center" Margin="12,0"/>
+                        <Button x:Name="TeacherNextButton" Content="Далі ▶" Margin="0" Click="TeacherNext_Click"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="1">
+                        <TextBlock Text="Дані викладача" FontSize="16" FontWeight="Bold"/>
+
+                        <TextBlock Text="Кафедра" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="TeacherDepartmentBox"/>
+
+                        <TextBlock Text="Прізвище" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="TeacherLastNameBox"/>
+
+                        <TextBlock Text="Ім'я" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="TeacherFirstNameBox"/>
+
+                        <TextBlock Text="Посада" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="TeacherPositionBox" IsEditable="True">
+                            <ComboBoxItem Content="асистент"/>
+                            <ComboBoxItem Content="викладач"/>
+                            <ComboBoxItem Content="старший викладач"/>
+                            <ComboBoxItem Content="доцент"/>
+                            <ComboBoxItem Content="професор"/>
+                        </ComboBox>
+
+                        <TextBlock Text="Email" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="TeacherEmailBox"/>
+
+                        <TextBlock Text="Телефон" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="TeacherPhoneBox"/>
+
+                        <Button Content="Очистити форму" Margin="0,16,0,0" Click="TeacherClear_Click"/>
+                        <Button Content="Додати" Click="TeacherAdd_Click"/>
+                        <Button Content="Зберегти зміни" Click="TeacherUpdate_Click"/>
+                        <Button Content="Видалити" Click="TeacherDelete_Click" Foreground="DarkRed"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+
+            <TabItem Header="Кафедри">
+                <Grid Margin="8" MinHeight="460">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="260"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <DataGrid x:Name="DepartmentsGrid" Grid.Row="1" Grid.Column="0" Margin="0,0,10,0"
+                              SelectionChanged="DepartmentsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding DepartmentId}" Width="60"/>
+                            <DataGridTextColumn Header="Назва" Binding="{Binding Name}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1">
+                        <TextBlock Text="Дані кафедри" FontSize="16" FontWeight="Bold"/>
+
+                        <TextBlock Text="Назва" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="DepartmentNameBox"/>
+
+                        <Button Content="Очистити форму" Margin="0,16,0,0" Click="DepartmentClear_Click"/>
+                        <Button Content="Додати" Click="DepartmentAdd_Click"/>
+                        <Button Content="Зберегти зміни" Click="DepartmentUpdate_Click"/>
+                        <Button Content="Видалити" Click="DepartmentDelete_Click" Foreground="DarkRed"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Предмети">
+                <Grid Margin="8" MinHeight="460">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="260"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Назва:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox x:Name="SubjectSearchBox" Width="200" KeyDown="SubjectSearchBox_KeyDown"/>
+                        <Button Content="Знайти" Margin="6,0,0,0" Click="SubjectSearch_Click"/>
+                    </StackPanel>
+
+                    <DataGrid x:Name="SubjectsGrid" Grid.Row="1" Grid.Column="0" Margin="0,0,10,0"
+                              SelectionChanged="SubjectsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding SubjectId}" Width="60"/>
+                            <DataGridTextColumn Header="Назва" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="Кредити" Binding="{Binding Credits}" Width="80"/>
+                            <DataGridTextColumn Header="Годин" Binding="{Binding TotalHours}" Width="80"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1">
+                        <TextBlock Text="Дані предмета" FontSize="16" FontWeight="Bold"/>
+
+                        <TextBlock Text="Назва" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="SubjectNameBox"/>
+
+                        <TextBlock Text="Кредити (більше 0)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="SubjectCreditsBox"/>
+
+                        <TextBlock Text="Годин (більше 0)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="SubjectHoursBox"/>
+
+                        <Button Content="Очистити форму" Margin="0,16,0,0" Click="SubjectClear_Click"/>
+                        <Button Content="Додати" Click="SubjectAdd_Click"/>
+                        <Button Content="Зберегти зміни" Click="SubjectUpdate_Click"/>
+                        <Button Content="Видалити" Click="SubjectDelete_Click" Foreground="DarkRed"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Аудиторії">
+                <Grid Margin="8" MinHeight="460">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="260"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <DataGrid x:Name="ClassroomsGrid" Grid.Row="1" Grid.Column="0" Margin="0,0,10,0"
+                              SelectionChanged="ClassroomsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding ClassroomId}" Width="60"/>
+                            <DataGridTextColumn Header="Корпус" Binding="{Binding Building}" Width="*"/>
+                            <DataGridTextColumn Header="Аудиторія" Binding="{Binding RoomNumber}" Width="100"/>
+                            <DataGridTextColumn Header="Місць" Binding="{Binding Capacity}" Width="80"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1">
+                        <TextBlock Text="Дані аудиторії" FontSize="16" FontWeight="Bold"/>
+
+                        <TextBlock Text="Корпус" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="ClassroomBuildingBox"/>
+
+                        <TextBlock Text="Номер аудиторії" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="ClassroomRoomBox"/>
+
+                        <TextBlock Text="Місць (більше 0)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="ClassroomCapacityBox"/>
+
+                        <Button Content="Очистити форму" Margin="0,16,0,0" Click="ClassroomClear_Click"/>
+                        <Button Content="Додати" Click="ClassroomAdd_Click"/>
+                        <Button Content="Зберегти зміни" Click="ClassroomUpdate_Click"/>
+                        <Button Content="Видалити" Click="ClassroomDelete_Click" Foreground="DarkRed"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Розклад">
+                <Grid Margin="8" MinHeight="460">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="260"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Група:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="ScheduleGroupBox" Width="160" DisplayMemberPath="GroupName"
+                                  SelectionChanged="ScheduleFilter_Changed"/>
+                        <TextBlock Text="День:" VerticalAlignment="Center" Margin="16,0,6,0"/>
+                        <ComboBox x:Name="ScheduleDayBox" Width="130" SelectionChanged="ScheduleFilter_Changed"/>
+                    </StackPanel>
+
+                    <DataGrid x:Name="ScheduleGrid" Grid.Row="1" Grid.Column="0" Margin="0,0,10,0"
+                              SelectionChanged="ScheduleGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Група" Binding="{Binding GroupName}" Width="80"/>
+                            <DataGridTextColumn Header="День" Binding="{Binding DayName}" Width="90"/>
+                            <DataGridTextColumn Header="Пара" Binding="{Binding LessonNumber}" Width="45"/>
+                            <DataGridTextColumn Header="Предмет" Binding="{Binding Subject}" Width="*"/>
+                            <DataGridTextColumn Header="Викладач" Binding="{Binding Teacher}" Width="*"/>
+                            <DataGridTextColumn Header="Аудиторія" Binding="{Binding Classroom}" Width="*"/>
+                            <DataGridTextColumn Header="Тип" Binding="{Binding LessonType}" Width="80"/>
+                            <DataGridTextColumn Header="Тиждень" Binding="{Binding WeekType}" Width="60"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1">
+                        <TextBlock Text="Пара" FontSize="16" FontWeight="Bold"/>
+
+                        <TextBlock Text="Група" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="LessonGroupBox" DisplayMemberPath="GroupName"/>
+
+                        <TextBlock Text="Предмет" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="LessonSubjectBox"/>
+
+                        <TextBlock Text="Викладач" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="LessonTeacherBox"/>
+
+                        <TextBlock Text="Аудиторія" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="LessonClassroomBox"/>
+
+                        <TextBlock Text="День і номер пари" Style="{StaticResource FieldLabel}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox x:Name="LessonDayBox" Width="150"/>
+                            <ComboBox x:Name="LessonNumberBox" Width="60" Margin="8,0,0,0"/>
+                        </StackPanel>
+
+                        <TextBlock Text="Тип заняття" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="LessonTypeBox" SelectedIndex="0">
+                            <ComboBoxItem Content="лекція"/>
+                            <ComboBoxItem Content="практика"/>
+                            <ComboBoxItem Content="лабораторна"/>
+                        </ComboBox>
+
+                        <TextBlock Text="Тиждень" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="LessonWeekBox" SelectedIndex="0">
+                            <ComboBoxItem Content="щотижня" Tag="both"/>
+                            <ComboBoxItem Content="непарний" Tag="odd"/>
+                            <ComboBoxItem Content="парний" Tag="even"/>
+                        </ComboBox>
+
+                        <Button Content="Очистити форму" Margin="0,16,0,0" Click="LessonClear_Click"/>
+                        <Button Content="Додати пару" Click="LessonAdd_Click"/>
+                        <Button Content="Зберегти зміни" Click="LessonUpdate_Click"/>
+                        <Button Content="Видалити пару" Click="LessonDelete_Click" Foreground="DarkRed"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>
